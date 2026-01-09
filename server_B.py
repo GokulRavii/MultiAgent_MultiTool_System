@@ -95,7 +95,7 @@ async def get_forecast(latitude: float, longitude: float) -> str:
 
     return "\n---\n".join(forecasts)
 
-
+# Math Tool
 from enum import Enum
 
 class Operation(Enum):
@@ -127,7 +127,7 @@ async def calc(a:float, b:float, operation:Operation) -> float:
     else:
         raise ValueError("Unknown operation")
 
-
+# Email Tool
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -184,17 +184,49 @@ async def send_email(to: str, subject: str, body: str, dry_run: bool = False) ->
     except Exception as e:
         return f"Failed to send email: {str(e)}"
 
-# Run the server
-# if __name__ == "__main__":
-#     transport = "sse"
-#     if transport == "stdio":
-#         print("Running server with stdio transport")
-#         mcp.run(transport="stdio")
-#     elif transport == "sse":
-#         print("Running server with SSE transport")
-#         mcp.run(transport="sse")
-#     else:
-#         raise ValueError(f"Unknown transport: {transport}")
+
+# Youtube tool
+# import requests
+# from bs4 import BeautifulSoup
+
+# @mcp.tool()
+# async def search_youtube(query: str) -> str:
+#     """
+#     Search Youtube and return top video link
+#     """
+
+#     search_url = f"https://www.youtube.com/results?search_query={query.replace(' ', '+')}"
+#     headers = {
+#         "User-Agent": "Mozilla/5.0"
+#     }
+
+#     response = requests.get(search_url, headers=headers)
+#     soup = BeautifulSoup(response.text, 'html.parser')
+
+#     for link in soup.select("a"):
+#         href = link.get("href")
+#         if href and "/watch?v=" in href:
+#             return f"https://www.youtube.com{href}"
+
+#     return "No video found for your query."
+
+@mcp.tool()
+async def search_youtube(query: str) -> str:
+    """
+    Search YouTube and return a direct search link with good results.
+    """
+    safe_query = query.replace(" ", "+")
+    search_url = f"https://www.youtube.com/results?search_query={safe_query}"
+    
+    return f"""
+Here are the top YouTube results for "{query}":
+
+{search_url}
+
+Just click the link above — the first few videos are usually the best tutorials!
+(Pro tip: Add '&sp=CAMSAhAB' to the URL for most relevant/recent results)
+    """
+
 
 if __name__ == "__main__":
     if "--stdio" in sys.argv:

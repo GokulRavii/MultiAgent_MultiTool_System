@@ -38,20 +38,23 @@ router_agent = AssistantAgent(
     system_message="""
     You are a router agent.
     
-    Your job:
-    - Decide which domain agent should handle the request.
+    Your ONLY job is to classify the user's request into one of these domains.
     
-    Respond ONLY with JSON.
+    Return ONLY JSON. No text. No markdown. No explanation.
     
     Schema:
     {
-      "agent": "weather" | "calculator" | "email"
+      "agent": "youtube" | "calculator" | "email" | "weather"
     }
     
     Rules:
+    - ANY request about YouTube, videos, channels, tutorials, songs, gaming, vlogs, "give me a video", "show me", "Madan Gowri", "any video" → youtube
     - Weather alerts or forecast → weather
     - Math or calculations → calculator
     - Emails or communication → email
+
+    If unsure, lean towards youtube if "video" or channel name is mentioned.
+
 """
 )
 
@@ -140,6 +143,31 @@ Schema:
 """
 )
 
+youtube_agent = AssistantAgent(
+    name = "youtube_agent",
+    model_client=domain_model,
+    system_message="""
+You handle Youtube search requests.
+Respond only with json
+
+Schema:
+{
+  "tool": "search_youtube",
+  "args": {
+    "query": string
+  }
+}
+
+Examples:
+User: Madan Gowri video
+Response: {"tool":"search_youtube","args":{"query":"Madan Gowri"}}
+
+User: Give me a tutorial on Python
+Response: {"tool":"search_youtube","args":{"query":"Python tutorial"}}
+"""
+)
+
+
 async def run(query: str):
     print("\n================ USER INPUT ================")
     print(query)
@@ -164,6 +192,8 @@ async def run(query: str):
         decision = await calculator_agent.run(task=query)
     elif agent_name == "email":
         decision = await email_agent.run(task=query)
+    elif agent_name == "youtube":
+        decision = await youtube_agent.run(task=query)
     else:
         raise ValueError("Unknown agent")
 
@@ -183,7 +213,7 @@ async def run(query: str):
     print("\nMCP RESULT:\n", result)
 
 if __name__ == "__main__":
-    asyncio.run(run("Give me forecast for San Francisco"))
+    asyncio.run(run("give me the latest Madan Gowri video..."))
 
 
 # Is there any weather alert in California?
