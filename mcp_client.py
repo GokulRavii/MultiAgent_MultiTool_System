@@ -44,11 +44,12 @@ router_agent = AssistantAgent(
     
     Schema:
     {
-      "agent": "youtube" | "calculator" | "email" | "weather"
+      "agent": "youtube" | "calculator" | "email" | "weather" | "trip"
     }
     
     Rules:
     - ANY request about YouTube, videos, channels, tutorials, songs, gaming, vlogs, "give me a video", "show me", "Madan Gowri", "any video" → youtube
+    - Travel, trip, vacation, booking, holidays → trip
     - Weather alerts or forecast → weather
     - Math or calculations → calculator
     - Emails or communication → email
@@ -167,6 +168,69 @@ Response: {"tool":"search_youtube","args":{"query":"Python tutorial"}}
 """
 )
 
+trip_planner_agent = AssistantAgent(   # Just planning no tools used
+    name="trip_planner_agent",
+    model_client=domain_model,
+    system_message="""
+You are a trip planner.
+
+Create a day-wise itinerary.
+
+Respond ONLY with JSON.
+
+Schema:
+{
+  "from_city": string,
+  "to_city": string,
+  "days": number,
+  "plan": [
+    {"day": 1, "activities": string},
+    {"day": 2, "activities": string},
+    {"day": 3, "activities": string}
+  ]
+}
+
+Example:
+User: I want to go from Chennai to Delhi for 3 days
+
+Response:
+{
+  "from_city": "Chennai",
+  "to_city": "Delhi",
+  "days": 3,
+  "plan": [
+    {"day":1,"activities":"Visit India Gate and Red Fort"},
+    {"day":2,"activities":"Explore Qutub Minar and Lotus Temple"},
+    {"day":3,"activities":"Shopping at Chandni Chowk"}
+  ]
+}
+"""
+)
+
+
+flight_agent = AssistantAgent(
+    name="flight_agent",
+    model_client=domain_model,
+    system_message="""
+You are a flight booking agent.
+
+Convert request into booking instruction.
+
+Respond ONLY with JSON.
+
+Schema:
+{
+  "tool": "book_flight",
+  "args": {
+    "from_city": string,
+    "to_city": string,
+    "date": string,
+    "passengers": number
+  }
+}
+"""
+)
+
 
 async def run(query: str):
     print("\n================ USER INPUT ================")
@@ -194,6 +258,36 @@ async def run(query: str):
         decision = await email_agent.run(task=query)
     elif agent_name == "youtube":
         decision = await youtube_agent.run(task=query)
+    elif agent_name == "trip":
+        trip_result = await trip_planner_agent.run(task=query)
+        trip_plan = trip_result.messages[-1].content
+
+        print("\n TIP PLAN: \n")
+        print(trip_plan)
+
+        # Ask for confirmation
+        confirm = input("\nDo you want me to book the flight? (yes/no): ").strip().lower()
+
+        if confirm != "yes":
+            print("\n❌ Booking cancelled.")
+            return
+        print("\n✅ Proceeding to booking...")
+
+        # Flight booking agent
+        booking_decision = await flight_agent.run(task=query)
+        booking_json = booking_decision.messages[-1].content
+        print("\n Flight Agent Output:", booking_json)
+
+        tool_call = json.loads(booking_json)
+
+        result = await call_mcp_tool(
+            tool_call["tool"],
+            tool_call["args"]
+        )
+
+        print("\n BOOKING RESULT:\n", result)
+        return
+        
     else:
         raise ValueError("Unknown agent")
 
@@ -213,9 +307,9 @@ async def run(query: str):
     print("\nMCP RESULT:\n", result)
 
 if __name__ == "__main__":
-    asyncio.run(run("give me the latest Madan Gowri video..."))
+    asyncio.run(run("Me and my friends want to plan a 3 days trip to OOTY"))
 
-
+# Me and my friend planning for a trip on (11/1/2026) to Mumbai for 3 days from Chennai, please give me a plan!
 # Is there any weather alert in California?
 # Give me forecast for San Francisco
 # what is 10 divide by 0?
@@ -242,3 +336,5 @@ formatted alerts
 ↓
 User sees result
 """
+
+# Trip and flight issue is in readme - refer it

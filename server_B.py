@@ -228,6 +228,32 @@ Just click the link above — the first few videos are usually the best tutorial
     """
 
 
+
+@mcp.tool()
+async def book_flight(
+    from_city: str,
+    to_city: str,
+    date: str,
+    passengers: int,
+
+) -> str:
+    """
+    Book a flight ticket (mock booking).
+    """
+
+    return f"""
+    Flight Booked Successfully!!
+
+From: {from_city}
+To: {to_city}
+Date: {date}
+Passengers: {passengers}
+
+
+Booking ID: FLIGHT-{from_city[:2].upper()}{to_city[:2].upper()}12345
+Status: CONFIRMED
+"""
+
 if __name__ == "__main__":
     if "--stdio" in sys.argv:
         mcp.run(transport="stdio")
